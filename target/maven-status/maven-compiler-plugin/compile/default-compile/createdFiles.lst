@@ -1,0 +1,11 @@
+com/example/relay/domain/RelayMessage.class
+com/example/relay/persistence/RelayMessageMapper.class
+com/example/relay/service/RelayService.class
+com/example/relay/orm/HibernateRelayMessage.class
+com/example/relay/orm/LegacyHibernateRepository.class
+com/example/relay/web/LegacyAsyncGateway.class
+com/example/relay/config/LegacyMvcConfiguration.class
+com/example/relay/api/RelayController.class
+com/example/relay/api/RelayRequest.class
+com/example/relay/web/LegacyRequestInterceptor.class
+com/example/relay/codec/LegacyPayloadCodec.class

@@ -1,0 +1,58 @@
+# Mobile Relay: Spring 5.1 -> 6.2/7 migration lab
+
+Java 8 / Spring Framework 5.1.20 기반의 모바일 메시지 중계 샘플입니다. 실제 서비스의 모든 구성요소를 흉내 내기보다, OpenRewrite 자동 변환 전후를 비교할 수 있는 레거시 API를 의도적으로 남겼습니다.
+
+## 실습 범위
+
+- **Jakarta**: Servlet, Validation, Persistence, JAXB(`javax.*`) 사용처
+- **Spring Core/Web**: `WebMvcConfigurerAdapter`, `HandlerInterceptorAdapter`, `ListenableFuture`, `AsyncRestTemplate`
+- **Hibernate/JPA**: Hibernate 5 Criteria API와 `createSQLQuery`, `javax.persistence` 엔티티
+- **XML**: `web.xml`, Spring XML, MyBatis mapper XML, `persistence.xml`
+- **JDK 모듈**: Java 8 JDK에 포함됐던 JAXB `DatatypeConverter`
+
+핵심 메시지 저장소는 요청대로 **MyBatis**입니다. Hibernate/JPA 코드는 의존성 업그레이드 때 생기는 차이를 체험하기 위한 격리된 실습 코드이며, MyBatis 경로와 동시에 운영하도록 구성한 것은 아닙니다.
+
+## 실행
+
+JDK 8과 Maven이 필요합니다. 이 프로젝트는 의도적으로 구형 API와 라이브러리를 포함하므로 Java 17+로 먼저 빌드하지 마세요.
+
+```bash
+mvn clean package
+```
+
+웹 컨테이너에 `target/mobile-relay.war`를 배포하면 MyBatis/H2 기반 API를 사용할 수 있습니다. `POST /api/relay` 요청 예:
+
+```json
+{
+  "senderId": "app-42",
+  "recipientMsisdn": "+821012345678",
+  "payload": "예약 확인"
+}
+```
+
+## OpenRewrite 1차 변환
+
+OpenRewrite 플러그인과 Jakarta/Spring/Hibernate 레시피는 별도 플러그인 의존성으로 선언되어 있습니다. 먼저 변경 예정 내역을 확인하고, 별도 브랜치에서 적용하세요.
+
+```bash
+mvn rewrite:dryRun
+# dry-run diff: target/rewrite/rewrite.patch
+mvn rewrite:run
+```
+
+Rewrite 실행에는 Java 17+ 런타임을 사용하세요. 위 명령은 Java 17, Jakarta EE, Spring 6.2 계열, Hibernate 6.2 변환의 시작점입니다. Spring 7.x를 목표로 한다면 Spring 레시피/의존성의 목표 버전을 조정하고, 변환 이후 수동 검토와 테스트를 수행해야 합니다. 이 프로젝트의 Hibernate/JPA는 별도 실습 코드이므로 `persistence.xml`, 런타임 드라이버 및 모든 ORM 설정이 자동으로 운영 가능한 구성으로 바뀐다고 가정하지 마세요.
+
+```bash
+# dry-run 패치 확인
+less target/rewrite/rewrite.patch
+
+# 의존성과 코드가 변환된 이후 Java 17+로 빌드/테스트
+mvn clean verify
+```
+
+## 자동 변환 뒤 직접 확인할 항목
+
+- `AsyncRestTemplate`은 Spring 6에서 제거됐지만 레시피가 자동 대체하지 않습니다. 호출 의미에 따라 `WebClient`, `RestClient` 또는 `RestTemplate`로 직접 재설계하세요.
+- Hibernate 5 Criteria API (`createCriteria`/`Restrictions`) 및 `createSQLQuery` 예제는 의도적으로 남겨둡니다. Hibernate 6에서 각각 CriteriaBuilder/JPQL 등과 `createNativeQuery`를 검토하고, 결과 매핑/파라미터 바인딩을 확인하세요.
+- `mybatis-spring` 1.3.x는 Spring 6 호환선이 아닙니다. Spring 6 목표는 3.0.x, Spring 7 목표는 4.x 계열 등 목표 프레임워크에 맞춰 직접 올리고 통합 테스트하세요.
+- `javax` 이름을 가진 모든 패키지가 Jakarta로 옮겨지는 것은 아닙니다. 예를 들어 `javax.sql`은 Java SE API이므로 `jakarta.sql`로 바꾸면 안 됩니다. WAR의 Servlet API dependency scope, Servlet 컨테이너 버전, DB 드라이버와 MyBatis 동작도 별도로 확인하세요.
