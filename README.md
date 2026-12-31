@@ -16,6 +16,18 @@ Java 8 / Spring Framework 5.1.20 기반의 모바일 메시지 중계 샘플입�
 
 JDK 8과 Maven이 필요합니다. 이 프로젝트는 의도적으로 구형 API와 라이브러리를 포함하므로 Java 17+로 먼저 빌드하지 마세요.
 
+이 작업공간에는 SDKMAN으로 Amazon Corretto 8 (`8.0.512.0+8.1-amzn`)을 추가 설치했습니다. 아래 명령은 **현재 터미널에서만** Java 8을 선택하며, 기본 Java 25 설정은 유지됩니다.
+
+```bash
+export JAVA_HOME=/usr/local/sdkman/candidates/java/8.0.512.0+8.1-amzn
+export PATH="$JAVA_HOME/bin:$PATH"
+hash -r
+java -version
+mvn -version
+```
+
+`java -version`과 `mvn -version` 모두 Java `1.8.0_512`를 표시하는지 확인한 뒤 빌드합니다.
+
 ```bash
 mvn clean package
 ```
@@ -29,6 +41,8 @@ mvn clean package
   "payload": "예약 확인"
 }
 ```
+
+Java 25로 돌아가려면 현재 터미널에서 `sdk use java 25.0.5.0+2-ms`를 실행하세요. Java 8 환경에서 Maven 빌드는 확인했지만, 이 프로젝트에는 아직 테스트 코드가 없어 `mvn test`는 실제 테스트를 실행하지 않습니다.
 
 ## OpenRewrite 1차 변환
 
