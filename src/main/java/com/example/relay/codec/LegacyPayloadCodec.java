@@ -1,6 +1,6 @@
 package com.example.relay.codec;
 
-import javax.xml.bind.DatatypeConverter;
+import jakarta.xml.bind.DatatypeConverter;
 
 public class LegacyPayloadCodec {
     public String encode(byte[] payload) {
